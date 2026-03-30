@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>陆柯言 & 欧泽思意 · 婚礼答题</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;1,400&family=Noto+Serif+SC:wght@400;600;700&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --rose:#C9748A;--rose-light:#E8A0B0;--rose-pale:#F5D5DC;
+    --cream:#FDF6F0;--plum:#6B3A4A;--plum-light:#8B5566;
+  }
+  body{font-family:'Lato','Noto Serif SC',sans-serif;background:var(--cream);min-height:100vh;color:var(--plum);overflow-x:hidden}
+  .bg-petals{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+  .bg-petals span{position:absolute;border-radius:50% 0 50% 0}
+  .app{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:0 0 60px}
+
+  /* ── 封面 ── */
+  #page-cover{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px;text-align:center}
+  .couple-svg{width:230px;height:210px;margin-bottom:20px;filter:drop-shadow(0 8px 24px rgba(201,116,138,.2))}
+  .cover-names{font-family:'Playfair Display',serif;font-size:28px;color:var(--plum);letter-spacing:2px;margin-bottom:6px}
+  .cover-names em{font-style:italic;color:var(--rose)}
+  .cover-divider{display:flex;align-items:center;gap:10px;margin:12px auto;color:var(--rose-light);font-size:12px;letter-spacing:4px}
+  .cover-divider::before,.cover-divider::after{content:'';display:block;width:40px;height:1px;background:var(--rose-pale)}
+  .cover-title{font-family:'Noto Serif SC',serif;font-size:18px;color:var(--plum-light);letter-spacing:4px;margin-bottom:6px}
+  .cover-sub{font-size:13px;color:var(--rose);letter-spacing:1px;margin-bottom:32px;opacity:.8}
+  .name-box{width:100%;background:white;border-radius:20px;padding:24px;box-shadow:0 4px 30px rgba(201,116,138,.12);margin-bottom:20px}
+  .name-box label{display:block;font-size:13px;color:var(--plum-light);margin-bottom:8px;letter-spacing:1px}
+  .name-box input{width:100%;border:1.5px solid var(--rose-pale);border-radius:12px;padding:12px 16px;font-size:16px;font-family:'Noto Serif SC',sans-serif;color:var(--plum);background:var(--cream);outline:none;transition:border-color .2s}
+  .name-box input:focus{border-color:var(--rose)}
+  .name-box input::placeholder{color:var(--rose-pale)}
+  .btn-start{width:100%;padding:16px;background:linear-gradient(135deg,var(--rose),#A85570);color:white;border:none;border-radius:16px;font-size:16px;font-family:'Noto Serif SC',serif;letter-spacing:3px;cursor:pointer;box-shadow:0 6px 20px rgba(201,116,138,.4);transition:transform .15s,box-shadow .15s}
+  .btn-start:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(201,116,138,.45)}
+
+  /* ── 答题页 ── */
+  #page-quiz{display:none;padding:0 16px}
+  .quiz-header{background:linear-gradient(135deg,var(--rose),#A85570);margin:0 -16px;padding:28px 24px 30px;color:white;text-align:center;position:relative}
+  .quiz-header::after{content:'';position:absolute;bottom:-18px;left:0;right:0;height:36px;background:var(--cream);clip-path:ellipse(55% 100% at 50% 0%)}
+  .quiz-greeting{font-size:13px;opacity:.85;letter-spacing:1px;margin-bottom:4px}
+  .quiz-player{font-family:'Playfair Display',serif;font-size:20px;font-style:italic}
+  .progress-row{display:flex;align-items:center;gap:10px;margin:14px 0 0}
+  .progress-bar-wrap{flex:1;height:6px;background:rgba(255,255,255,.3);border-radius:3px;overflow:hidden}
+  .progress-bar-fill{height:100%;background:white;border-radius:3px;transition:width .4s ease;width:0%}
+  .progress-text{font-size:12px;opacity:.85;min-width:40px;text-align:right}
+  .score-badge{background:rgba(255,255,255,.2);border-radius:20px;padding:4px 14px;font-size:13px;margin-top:10px;display:inline-block}
+
+  .question-card{background:white;border-radius:20px;padding:24px;margin:28px 0 16px;box-shadow:0 4px 20px rgba(201,116,138,.1);animation:slideUp .35s ease}
+  @keyframes slideUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  .q-number{font-size:11px;color:var(--rose);letter-spacing:2px;margin-bottom:6px}
+  .q-type-badge{display:inline-block;font-size:10px;padding:2px 8px;border-radius:20px;margin-bottom:10px;letter-spacing:1px;font-weight:bold}
+  .q-type-badge.single{background:#FEF0F3;color:var(--rose)}
+  .q-type-badge.multi{background:#EEF0FE;color:#5C5AAA}
+  .q-text{font-family:'Noto Serif SC',serif;font-size:17px;line-height:1.75;color:var(--plum);margin-bottom:16px}
+  .multi-hint{font-size:12px;color:#5C5AAA;margin-bottom:14px;background:#F0F0FE;padding:8px 12px;border-radius:10px}
+
+  .options-list{display:flex;flex-direction:column;gap:10px}
+
+  /* 单选按钮 */
+  .option-btn{display:flex;align-items:center;gap:12px;padding:13px 16px;border:1.5px solid var(--rose-pale);border-radius:14px;background:var(--cream);color:var(--plum);font-size:15px;font-family:'Noto Serif SC',sans-serif;cursor:pointer;text-align:left;transition:all .2s;width:100%}
+  .option-btn:hover:not(:disabled){border-color:var(--rose-light);background:#FEF0F3;transform:translateX(4px)}
+  .option-label{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--rose-pale);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold;flex-shrink:0;color:var(--rose);transition:all .2s}
+
+  /* 多选按钮 */
+  .option-btn.multi-opt{border-color:#C8C8F0;background:#FAFAFE}
+  .option-btn.multi-opt:hover:not(:disabled){border-color:#9090D8;background:#F0F0FE;transform:translateX(4px)}
+  .option-btn.multi-opt .option-label{border-color:#C8C8F0;color:#7070C0;border-radius:4px}
+  .option-btn.multi-opt.selected{border-color:#7070C0;background:#EEEEFF}
+  .option-btn.multi-opt.selected .option-label{background:#7070C0;border-color:#7070C0;color:white;border-radius:4px}
+
+  /* 答题结果样式 */
+  .option-btn.correct{border-color:#7BAF6A;background:#F0F8EC;color:#3D6B2E}
+  .option-btn.correct .option-label{background:#7BAF6A;border-color:#7BAF6A;color:white;border-radius:50%}
+  .option-btn.wrong{border-color:#D07070;background:#FDF0F0;color:#8B3333}
+  .option-btn.wrong .option-label{background:#D07070;border-color:#D07070;color:white;border-radius:50%}
+  .option-btn.show-correct{border-color:#7BAF6A;background:#F0F8EC;color:#3D6B2E}
+  .option-btn.show-correct .option-label{background:#7BAF6A;border-color:#7BAF6A;color:white;border-radius:50%}
+  /* 多选部分正确 */
+  .option-btn.partial-correct{border-color:#E0A840;background:#FFFBEE;color:#7A5800}
+  .option-btn.partial-correct .option-label{background:#E0A840;border-color:#E0A840;color:white;border-radius:4px}
+  .option-btn:disabled{cursor:default;transform:none!important}
+
+  .feedback-msg{margin-top:14px;padding:12px 16px;border-radius:12px;font-size:14px;line-height:1.6;display:none}
+  .feedback-msg.correct{background:#EEF7E8;color:#3D6B2E;border-left:3px solid #7BAF6A}
+  .feedback-msg.wrong{background:#FDF0F0;color:#8B3333;border-left:3px solid #D07070}
+  .feedback-msg.partial{background:#FFFBEE;color:#7A5800;border-left:3px solid #E0A840}
+
+  .btn-submit{width:100%;padding:13px;background:linear-gradient(135deg,#7070C0,#5050A0);color:white;border:none;border-radius:14px;font-size:15px;font-family:'Noto Serif SC',serif;letter-spacing:2px;cursor:pointer;box-shadow:0 4px 16px rgba(100,100,200,.3);transition:transform .15s;margin-top:14px;display:none}
+  .btn-submit:hover{transform:translateY(-2px)}
+  .btn-next{width:100%;padding:14px;background:linear-gradient(135deg,var(--rose),#A85570);color:white;border:none;border-radius:14px;font-size:15px;font-family:'Noto Serif SC',serif;letter-spacing:2px;cursor:pointer;box-shadow:0 4px 16px rgba(201,116,138,.35);transition:transform .15s;display:none;margin-top:12px}
+  .btn-next:hover{transform:translateY(-2px)}
+
+  /* ── 结果页 ── */
+  #page-result{display:none;padding:24px 16px 40px;text-align:center}
+  .result-name{font-family:'Playfair Display',serif;font-size:22px;font-style:italic;color:var(--plum);margin-bottom:6px}
+  .result-score-ring{width:120px;height:120px;border-radius:50%;background:conic-gradient(var(--rose) 0% var(--pct),var(--rose-pale) var(--pct) 100%);display:flex;align-items:center;justify-content:center;margin:16px auto;box-shadow:0 4px 20px rgba(201,116,138,.3)}
+  .result-score-inner{width:86px;height:86px;border-radius:50%;background:white;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .result-score-num{font-family:'Playfair Display',serif;font-size:28px;color:var(--plum);line-height:1}
+  .result-score-total{font-size:11px;color:var(--rose);margin-top:2px}
+  .result-msg{font-family:'Noto Serif SC',serif;font-size:16px;color:var(--plum-light);margin:12px 0 8px;letter-spacing:1px}
+  .result-sub{font-size:13px;color:var(--rose);opacity:.8;margin-bottom:28px}
+
+  .leaderboard{background:white;border-radius:20px;padding:20px;box-shadow:0 4px 20px rgba(201,116,138,.1);margin-bottom:20px;text-align:left}
+  .lb-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .lb-title{font-family:'Noto Serif SC',serif;font-size:15px;color:var(--plum);letter-spacing:2px}
+  .lb-sync-dot{width:8px;height:8px;border-radius:50%;background:#7BAF6A;display:inline-block;margin-right:5px;animation:pulse 2s infinite}
+  .lb-sync-dot.syncing{background:#F0A030;animation:pulse .5s infinite}
+  .lb-sync-dot.error{background:#D07070;animation:none}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .lb-sync-label{font-size:11px;color:var(--plum-light);display:flex;align-items:center}
+  .lb-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #FDF0F3}
+  .lb-row:last-child{border-bottom:none}
+  .lb-rank{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold;flex-shrink:0}
+  .lb-rank.r1{background:#FFD700;color:#7A5800}
+  .lb-rank.r2{background:#C0C0C0;color:#555}
+  .lb-rank.r3{background:#CD7F32;color:white}
+  .lb-rank.rn{background:var(--rose-pale);color:var(--plum)}
+  .lb-name{flex:1;font-size:14px;color:var(--plum)}
+  .lb-score{font-family:'Playfair Display',serif;font-size:16px;color:var(--rose)}
+  .lb-me{font-size:11px;color:var(--rose);margin-left:4px}
+  .lb-empty{text-align:center;padding:16px;font-size:13px;color:var(--rose-light)}
+
+  .btn-refresh{background:none;border:1px solid var(--rose-pale);border-radius:8px;padding:3px 10px;font-size:11px;color:var(--plum-light);cursor:pointer;transition:all .15s}
+  .btn-refresh:hover{background:var(--rose-pale)}
+  .btn-retry{width:100%;padding:14px;border:1.5px solid var(--rose);border-radius:14px;background:white;color:var(--rose);font-size:15px;font-family:'Noto Serif SC',serif;letter-spacing:2px;cursor:pointer;transition:all .2s;margin-top:8px}
+  .btn-retry:hover{background:#FEF0F3}
+
+  .confetti-wrap{position:fixed;inset:0;pointer-events:none;z-index:999}
+  .conf{position:absolute;width:8px;height:8px;border-radius:2px;animation:fall linear forwards}
+  @keyframes fall{0%{transform:translateY(-20px) rotate(0deg);opacity:1}100%{transform:translateY(100vh) rotate(720deg);opacity:0}}
+</style>
+</head>
+<body>
+<div class="bg-petals" id="bgPetals"></div>
+<div class="app">
+
+<!-- 封面 -->
+<div id="page-cover">
+  <svg class="couple-svg" viewBox="0 0 230 210" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="115" cy="195" rx="95" ry="13" fill="#C8E0B0" opacity="0.55"/>
+    <circle cx="28" cy="188" r="5" fill="#F9C6D0" opacity=".8"/><line x1="28" y1="193" x2="28" y2="200" stroke="#8BAF7A" stroke-width="1.5"/>
+    <circle cx="48" cy="191" r="4" fill="#EDD5E0" opacity=".8"/><line x1="48" y1="195" x2="48" y2="202" stroke="#8BAF7A" stroke-width="1.5"/>
+    <circle cx="200" cy="188" r="5" fill="#F9C6D0" opacity=".8"/><line x1="200" y1="193" x2="200" y2="200" stroke="#8BAF7A" stroke-width="1.5"/>
+    <circle cx="182" cy="191" r="4" fill="#EDD5E0" opacity=".8"/><line x1="182" y1="195" x2="182" y2="202" stroke="#8BAF7A" stroke-width="1.5"/>
+    <g transform="translate(65,5)">
+      <rect x="-14" y="148" width="11" height="38" rx="4" fill="#4A2A48"/>
+      <rect x="3" y="148" width="11" height="38" rx="4" fill="#4A2A48"/>
+      <ellipse cx="-8" cy="186" rx="10" ry="4.5" fill="#2A1A2A"/>
+      <ellipse cx="8" cy="186" rx="10" ry="4.5" fill="#2A1A2A"/>
+      <rect x="-20" y="98" width="40" height="54" rx="7" fill="#5C3A5A"/>
+      <rect x="-7" y="100" width="14" height="36" rx="2" fill="white"/>
+      <polygon points="0,102 3.5,105 0,130 -3.5,105" fill="#C9748A"/>
+      <path d="M-20,100 L-7,114 L-7,100 Z" fill="#4A2A48"/>
+      <path d="M20,100 L7,114 L7,100 Z" fill="#4A2A48"/>
+      <circle cx="-12" cy="112" r="3.5" fill="#F9C6D0"/><circle cx="-12" cy="112" r="1.5" fill="#F4A7B9"/>
+      <ellipse cx="-22" cy="128" rx="7" ry="8" fill="#FDDBB8"/>
+      <ellipse cx="22" cy="134" rx="7" ry="8" fill="#FDDBB8"/>
+      <ellipse cx="0" cy="68" rx="23" ry="25" fill="#FDDBB8"/>
+      <ellipse cx="-23" cy="70" rx="4.5" ry="6" fill="#FDDBB8"/>
+      <ellipse cx="23" cy="70" rx="4.5" ry="6" fill="#FDDBB8"/>
+      <path d="M-23,62 Q-20,40 0,39 Q20,40 23,62 Q14,48 0,49 Q-14,48 -23,62 Z" fill="#2E1508"/>
+      <rect x="-23" y="57" width="9" height="12" rx="5" fill="#2E1508"/>
+      <ellipse cx="-8" cy="68" rx="4" ry="4.5" fill="white"/><ellipse cx="8" cy="68" rx="4" ry="4.5" fill="white"/>
+      <circle cx="-8" cy="69" r="2.3" fill="#2E1508"/><circle cx="8" cy="69" r="2.3" fill="#2E1508"/>
+      <circle cx="-7" cy="68" r=".9" fill="white"/><circle cx="9" cy="68" r=".9" fill="white"/>
+      <path d="M-13,62 Q-8,58 -3,62" stroke="#2E1508" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <path d="M3,62 Q8,58 13,62" stroke="#2E1508" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <path d="M-7,78 Q0,85 7,78" stroke="#C07040" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <ellipse cx="-15" cy="76" rx="5" ry="3" fill="#F4A7B9" opacity=".45"/>
+      <ellipse cx="15" cy="76" rx="5" ry="3" fill="#F4A7B9" opacity=".45"/>
+    </g>
+    <g transform="translate(158,5)">
+      <path d="M-24,118 Q-38,160 -32,192 L32,192 Q38,160 24,118 Z" fill="white" stroke="#F5D5DC" stroke-width="1"/>
+      <path d="M-32,192 Q-20,185 0,188 Q20,185 32,192" stroke="#F9C6D0" stroke-width="1.5" fill="none"/>
+      <rect x="-20" y="96" width="40" height="26" rx="7" fill="white" stroke="#F5D5DC" stroke-width="1"/>
+      <path d="M-20,100 Q-10,108 0,100 Q10,108 20,100" stroke="#F9C6D0" stroke-width="1" fill="none"/>
+      <rect x="-20" y="116" width="40" height="6" rx="3" fill="#F9C6D0"/>
+      <ellipse cx="0" cy="68" rx="22" ry="24" fill="#FDDBB8"/>
+      <ellipse cx="-22" cy="70" rx="4" ry="5.5" fill="#FDDBB8"/>
+      <circle cx="-22" cy="77" r="3" fill="#FFD700" opacity=".8"/>
+      <path d="M-22,62 Q-19,40 0,39 Q19,40 22,62 Q14,47 0,48 Q-14,47 -22,62 Z" fill="#3A1020"/>
+      <path d="M-22,64 Q-32,90 -28,130 Q-22,134 -20,130 Q-26,96 -20,68 Z" fill="#3A1020"/>
+      <path d="M22,64 Q32,90 28,130 Q22,134 20,130 Q26,96 20,68 Z" fill="#3A1020"/>
+      <path d="M-8,46 Q0,40 8,46 Q18,54 22,85 Q18,88 16,85 Q12,60 0,55 Q-12,60 -16,85 Q-18,88 -22,85 Q-18,54 -8,46 Z" fill="white" opacity=".55"/>
+      <circle cx="12" cy="50" r="7" fill="#F9C6D0" opacity=".9"/><circle cx="12" cy="50" r="4.5" fill="#F4A7B9"/><circle cx="12" cy="50" r="2" fill="white"/>
+      <circle cx="21" cy="55" r="4" fill="#EDD5E0" opacity=".8"/><circle cx="3" cy="55" r="4" fill="#EDD5E0" opacity=".8"/>
+      <ellipse cx="-7" cy="69" rx="3.5" ry="4" fill="white"/><ellipse cx="7" cy="69" rx="3.5" ry="4" fill="white"/>
+      <circle cx="-7" cy="70" r="2" fill="#3A1020"/><circle cx="7" cy="70" r="2" fill="#3A1020"/>
+      <circle cx="-6" cy="69" r=".8" fill="white"/><circle cx="8" cy="69" r=".8" fill="white"/>
+      <line x1="-10" y1="66" x2="-9" y2="63" stroke="#3A1020" stroke-width="1" stroke-linecap="round"/>
+      <line x1="-7" y1="65" x2="-7" y2="62" stroke="#3A1020" stroke-width="1" stroke-linecap="round"/>
+      <line x1="-4" y1="66" x2="-3" y2="63" stroke="#3A1020" stroke-width="1" stroke-linecap="round"/>
+      <line x1="4" y1="66" x2="3" y2="63" stroke="#3A1020" stroke-width="1" stroke-linecap="round"/>
+      <line x1="7" y1="65" x2="7" y2="62" stroke="#3A1020" stroke-width="1" stroke-linecap="round"/>
+      <line x1="10" y1="66" x2="9" y2="63" stroke="#3A1020" stroke-width="1" stroke-linecap="round"/>
+      <path d="M-11,63 Q-7,60 -3,63" stroke="#3A1020" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+      <path d="M3,63 Q7,60 11,63" stroke="#3A1020" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+      <path d="M-5,78 Q0,84 5,78" stroke="#C07080" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <ellipse cx="0" cy="79" rx="4.5" ry="2" fill="#E8909A" opacity=".5"/>
+      <ellipse cx="-14" cy="76" rx="5" ry="3" fill="#F4A7B9" opacity=".45"/>
+      <ellipse cx="14" cy="76" rx="5" ry="3" fill="#F4A7B9" opacity=".45"/>
+      <g transform="translate(-24,120)">
+        <circle cx="0" cy="0" r="13" fill="#F9C6D0" opacity=".8"/>
+        <circle cx="0" cy="0" r="9" fill="#F4A7B9"/>
+        <circle cx="-4" cy="-3" r="4.5" fill="#EDD5E0"/>
+        <circle cx="4" cy="-3" r="4.5" fill="#F9C6D0"/>
+        <circle cx="0" cy="4" r="4.5" fill="#F4A7B9" opacity=".9"/>
+        <circle cx="0" cy="0" r="2.5" fill="#C9748A"/>
+        <path d="M-2,13 Q-6,22 -4,30" stroke="#8BAF7A" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M2,13 Q6,22 4,30" stroke="#8BAF7A" stroke-width="2" fill="none" stroke-linecap="round"/>
+      </g>
+      <ellipse cx="-22" cy="134" rx="7" ry="8" fill="#FDDBB8"/>
+    </g>
+    <path d="M87,139 Q115,148 136,139" stroke="#FDDBB8" stroke-width="11" fill="none" stroke-linecap="round"/>
+    <path d="M87,139 Q115,148 136,139" stroke="#F5C5B8" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <ellipse cx="22" cy="55" rx="7" ry="4" fill="#F9C6D0" opacity=".6" transform="rotate(-30 22 55)"/>
+    <ellipse cx="205" cy="42" rx="6" ry="3.5" fill="#EDD5E0" opacity=".6" transform="rotate(20 205 42)"/>
+    <ellipse cx="185" cy="100" rx="5" ry="3" fill="#F9C6D0" opacity=".55" transform="rotate(-15 185 100)"/>
+    <ellipse cx="38" cy="110" rx="5" ry="3.5" fill="#F4A7B9" opacity=".55" transform="rotate(25 38 110)"/>
+    <ellipse cx="115" cy="18" rx="5" ry="3" fill="#EDD5E0" opacity=".6" transform="rotate(10 115 18)"/>
+    <path d="M119,10 C119,6 115,3 113,7 C111,3 107,6 107,10 C107,15 113,20 113,20 C113,20 119,15 119,10 Z" fill="#F4A7B9" opacity=".85"/>
+  </svg>
+  <div class="cover-names"><em>KXY</em> &amp; <em>SXY</em></div>
+  <div class="cover-divider">❧ WEDDING QUIZ ❧</div>
+  <div class="cover-title">婚礼答题游戏</div>
+  <div class="cover-sub">12 题 · 单选每题10分 · 多选每项10分 🎁</div>
+  <div class="name-box">
+    <label>请输入您的姓名</label>
+    <input type="text" id="input-name" placeholder="您的大名" maxlength="10"/>
+  </div>
+  <button class="btn-start" onclick="startQuiz()">开始答题 ✦</button>
+</div>
+
+<!-- 答题页 -->
+<div id="page-quiz">
+  <div class="quiz-header">
+    <div class="quiz-greeting">欢迎参加，</div>
+    <div class="quiz-player" id="display-name">—</div>
+    <div class="progress-row">
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-fill"></div></div>
+      <div class="progress-text" id="progress-text">0/12</div>
+    </div>
+    <div class="score-badge">当前得分：<span id="cur-score">0</span> 分</div>
+  </div>
+  <div class="question-card" id="q-card">
+    <div class="q-number" id="q-num">第 1 题 / 共 12 题</div>
+    <div class="q-type-badge" id="q-type-badge">单选题</div>
+    <div class="q-text" id="q-text"></div>
+    <div class="multi-hint" id="multi-hint" style="display:none">☑ 多选题：请选择所有正确答案，再点击「提交」</div>
+    <div class="options-list" id="options-list"></div>
+    <div class="feedback-msg" id="feedback-msg"></div>
+  </div>
+  <button class="btn-submit" id="btn-submit" onclick="submitMulti()">提交答案 ✓</button>
+  <button class="btn-next" id="btn-next" onclick="nextQuestion()">下一题 →</button>
+</div>
+
+<!-- 结果页 -->
+<div id="page-result">
+  <svg width="130" height="110" viewBox="0 0 130 110" style="display:block;margin:0 auto 16px" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="65" cy="100" rx="50" ry="9" fill="#F5D5DC" opacity=".5"/>
+    <g transform="translate(36,2) scale(0.58)">
+      <rect x="-20" y="98" width="40" height="54" rx="7" fill="#5C3A5A"/>
+      <rect x="-7" y="100" width="14" height="36" rx="2" fill="white"/>
+      <polygon points="0,102 3.5,105 0,130 -3.5,105" fill="#C9748A"/>
+      <ellipse cx="0" cy="68" rx="23" ry="25" fill="#FDDBB8"/>
+      <path d="M-23,62 Q-20,40 0,39 Q20,40 23,62 Q14,48 0,49 Q-14,48 -23,62 Z" fill="#2E1508"/>
+      <ellipse cx="-8" cy="68" rx="4" ry="4.5" fill="white"/><ellipse cx="8" cy="68" rx="4" ry="4.5" fill="white"/>
+      <circle cx="-8" cy="69" r="2.3" fill="#2E1508"/><circle cx="8" cy="69" r="2.3" fill="#2E1508"/>
+      <path d="M-7,78 Q0,85 7,78" stroke="#C07040" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(94,2) scale(0.58)">
+      <path d="M-24,118 Q-38,160 -32,192 L32,192 Q38,160 24,118 Z" fill="white" stroke="#F5D5DC" stroke-width="1"/>
+      <rect x="-20" y="96" width="40" height="26" rx="7" fill="white" stroke="#F5D5DC" stroke-width="1"/>
+      <ellipse cx="0" cy="68" rx="22" ry="24" fill="#FDDBB8"/>
+      <path d="M-22,62 Q-19,40 0,39 Q19,40 22,62 Q14,47 0,48 Q-14,47 -22,62 Z" fill="#3A1020"/>
+      <path d="M-22,64 Q-32,90 -28,130 Q-22,134 -20,130 Q-26,96 -20,68 Z" fill="#3A1020"/>
+      <ellipse cx="-7" cy="69" rx="3.5" ry="4" fill="white"/><ellipse cx="7" cy="69" rx="3.5" ry="4" fill="white"/>
+      <circle cx="-7" cy="70" r="2" fill="#3A1020"/><circle cx="7" cy="70" r="2" fill="#3A1020"/>
+      <path d="M-5,78 Q0,84 5,78" stroke="#C07080" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <circle cx="12" cy="50" r="6" fill="#F9C6D0" opacity=".9"/><circle cx="12" cy="50" r="4" fill="#F4A7B9"/>
+    </g>
+    <path d="M50,81 Q65,88 80,81" stroke="#FDDBB8" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <path d="M50,81 Q65,88 80,81" stroke="#F5C5B8" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M68,8 C68,5 64,2 62,6 C60,2 56,5 56,8 C56,13 62,18 62,18 C62,18 68,13 68,8 Z" fill="#F4A7B9" opacity=".85"/>
+  </svg>
+  <div class="result-name" id="result-name">—</div>
+  <div style="font-size:13px;color:var(--rose-light);margin-bottom:8px">您的最终成绩</div>
+  <div class="result-score-ring" id="score-ring" style="--pct:0%">
+    <div class="result-score-inner">
+      <div class="result-score-num" id="result-score">0</div>
+      <div class="result-score-total" id="result-total">/ 120 分</div>
+    </div>
+  </div>
+  <div class="result-msg" id="result-msg"></div>
+  <div class="result-sub" id="result-sub"></div>
+  <div class="leaderboard">
+    <div class="lb-header">
+      <div class="lb-title">✦ 实时排行榜 ✦</div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button class="btn-refresh" onclick="refreshLeaderboard()">刷新</button>
+        <div class="lb-sync-label"><span class="lb-sync-dot" id="sync-dot"></span><span id="sync-label">已同步</span></div>
+      </div>
+    </div>
+    <div id="lb-list"><div class="lb-empty">加载中…</div></div>
+  </div>
+  <button class="btn-retry" onclick="retryQuiz()">重新挑战 ↺</button>
+</div>
+
+</div>
+<div class="confetti-wrap" id="confetti-wrap"></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+//  题目数据
+//  type: 'single' = 单选（选中即判断）
+//  type: 'multi'  = 多选（选完点提交）
+//  answer: 单选传数字下标；多选传正确下标数组
+//  score: 单选固定10分；多选每个正确选项10分
+// ═══════════════════════════════════════════════════
+const QUESTIONS = [
+  {
+    type: 'single',
+    q: '新郎最喜欢的公仔名字是？',
+    options: ['阿福', '多福', '卧蚕', '福宝'],
+    answer: 1,
+    explain: '多福全世界最可爱！🧸'
+  },
+  {
+    type: 'single',
+    q: '新娘没看过以下哪位歌手的演唱会？',
+    options: ['王菲', '张敬轩', '陈奕迅', '张惠妹'],
+    answer: 0,
+    explain: '王菲你到底什么时候开？🎤'
+  },
+  {
+    type: 'single',
+    q: '新郎的人生游戏是？',
+    options: ['侠盗猎车手5', '荒野大镖客2', '女神异闻录3', '巫师3'],
+    answer: 2,
+    explain: '死宅是这样的 🎮'
+  },
+  {
+    type: 'single',
+    q: '现有三天假期，新娘会更喜欢怎样度过？',
+    options: [
+      '呼朋唤友去海边开趴',
+      '在家暴打三天游戏',
+      '做副业，一天都不能停止搞钱',
+      '一个人去东南亚某小镇躺平'
+    ],
+    answer: 3,
+    explain: '那很 i 了 🌴'
+  },
+  {
+    type: 'single',
+    q: '以下哪件事【没】在新郎身上发生过？',
+    options: [
+      '高中数学考过满分',
+      '因太爱打游戏被全校通报批评',
+      '参加学校话剧比赛并担任主角',
+      '在敬老院当义工'
+    ],
+    answer: 2,
+    explain: '怎么可能？？😂'
+  },
+  {
+    type: 'single',
+    q: '新郎新娘一起炒基金的结果是？',
+    options: [
+      '都亏了',
+      '新郎自己赚，推荐给新娘的都亏了',
+      '赚得盆满钵满',
+      '新娘独赚中'
+    ],
+    answer: 0,
+    explain: '我请问呢 😭'
+  },
+  {
+    type: 'single',
+    q: '以下哪部电影让新郎看哭了？',
+    options: ['姥姥的外孙', '我不是药神', '忠犬八公的故事', '寻梦环游记'],
+    answer: 3,
+    explain: '到底谁能不哭啊！🥹'
+  },
+  {
+    type: 'single',
+    q: '以下哪个事件，会让新娘想发朋友圈？',
+    options: [
+      '纪念日吃 fine dining',
+      '去某小众地点旅游并拍摄了精美照片',
+      '与某知名明星合影',
+      '和朋友开心相聚'
+    ],
+    answer: 1,
+    explain: '确实很能装 📸'
+  },
+  {
+    type: 'multi',
+    q: '新郎和新娘一起去过哪些地方？',
+    options: ['柬埔寨', '北海道', '三亚', '新疆'],
+    answer: [0, 1, 2],
+    explain: '敬请关注各大社交网站 ✈️'
+  },
+  {
+    type: 'multi',
+    q: '新郎会对新娘的什么行为表达不满？',
+    options: ['花很多钱买衣服', '玩到12点以后才回家', '不爱做家务', '拖延狂魔'],
+    answer: [2, 3],
+    explain: '什么时候能改改啊？😤'
+  },
+  {
+    type: 'multi',
+    q: '以下哪家公司【属于】新娘的报道范围？',
+    options: ['华为', '小米', '阿里巴巴', '腾讯'],
+    answer: [0, 3],
+    explain: '谢谢，你是她的真爱粉 📰'
+  },
+  {
+    type: 'multi',
+    q: '新郎新娘互送的订婚礼物是？',
+    options: ['戒指', '手表', '游戏主机', '项链'],
+    answer: [1, 2],
+    explain: '互相都很满意 ⌚🎮'
+  }
+];
+
+// 计算满分
+const MAX_SCORE = QUESTIONS.reduce((s, q) => {
+  return s + (q.type === 'single' ? 10 : q.answer.length * 10);
+}, 0);
+
+// ══════════════════════════════════════════════════
+//  ★ 第一步：在这里填入你的 Firebase 配置 ★
+//  复制 Firebase 控制台里的 firebaseConfig 粘贴进来
+// ══════════════════════════════════════════════════
+const FIREBASE_CONFIG = {
+  apiKey:            "填入你的 apiKey",
+  authDomain:        "填入你的 authDomain",
+  projectId:         "填入你的 projectId",
+  storageBucket:     "填入你的 storageBucket",
+  messagingSenderId: "填入你的 messagingSenderId",
+  appId:             "填入你的 appId"
+};
+
+// ─── Firebase 初始化 ───────────────────────────────
+firebase.initializeApp(FIREBASE_CONFIG);
+const db = firebase.firestore();
+const LB_COL = 'wedding_leaderboard'; // Firestore 集合名
+
+// ─── 状态 ──────────────────────────────────────────
+let playerName = '', currentQ = 0, score = 0;
+let multiSelected = new Set();
+let refreshTimer = null;
+let unsubscribe = null; // 实时监听取消函数
+
+// ─── 同步状态 UI ───────────────────────────────────
+function setSyncStatus(state) {
+  const dot = document.getElementById('sync-dot');
+  const lbl = document.getElementById('sync-label');
+  if (!dot) return;
+  dot.className = 'lb-sync-dot' + (state==='syncing'?' syncing':state==='error'?' error':'');
+  lbl.textContent = state==='syncing'?'同步中…':state==='error'?'同步失败':'已同步';
+}
+
+// ─── 读取排行榜 ────────────────────────────────────
+async function loadLeaderboard() {
+  try {
+    const snap = await db.collection(LB_COL).orderBy('score','desc').limit(20).get();
+    return snap.docs.map(d => d.data());
+  } catch(e) { return []; }
+}
+
+// ─── 保存成绩（写入 / 更新 Firestore） ────────────
+async function saveScore(name, newScore) {
+  setSyncStatus('syncing');
+  try {
+    const ref = db.collection(LB_COL).doc(name);
+    const doc = await ref.get();
+    if (!doc.exists || newScore > doc.data().score) {
+      await ref.set({ name, score: newScore, updatedAt: Date.now() });
+    }
+    setSyncStatus('ok');
+    return await loadLeaderboard();
+  } catch(e) {
+    setSyncStatus('error');
+    return [{ name, score: newScore }];
+  }
+}
+
+// ─── 手动刷新排行榜 ───────────────────────────────
+async function refreshLeaderboard() {
+  setSyncStatus('syncing');
+  const lb = await loadLeaderboard();
+  setSyncStatus('ok');
+  renderLeaderboard(lb);
+}
+
+// ─── 实时监听排行榜变化 ────────────────────────────
+function startRealtimeLeaderboard() {
+  if (unsubscribe) unsubscribe();
+  unsubscribe = db.collection(LB_COL)
+    .orderBy('score','desc')
+    .limit(20)
+    .onSnapshot(snap => {
+      const lb = snap.docs.map(d => d.data());
+      setSyncStatus('ok');
+      renderLeaderboard(lb);
+    }, () => setSyncStatus('error'));
+}
+
+// ─── 背景花瓣 ──────────────────────────────────────
+(function(){
+  const wrap = document.getElementById('bgPetals');
+  const colors = ['#F9C6D0','#F4A7B9','#EDD5E0','#F5D5DC','#FDDDE6'];
+  for (let i = 0; i < 18; i++) {
+    const s = document.createElement('span');
+    const sz = 30 + Math.random()*60;
+    s.style.cssText = `width:${sz}px;height:${sz*.65}px;background:${colors[i%5]};top:${Math.random()*100}%;left:${Math.random()*100}%;transform:rotate(${Math.random()*360}deg);opacity:${.05+Math.random()*.08};`;
+    wrap.appendChild(s);
+  }
+})();
+
+// ─── 开始答题 ──────────────────────────────────────
+function startQuiz() {
+  playerName = document.getElementById('input-name').value.trim();
+  if (!playerName) { document.getElementById('input-name').focus(); return; }
+  currentQ = 0; score = 0;
+  document.getElementById('page-cover').style.display = 'none';
+  document.getElementById('page-quiz').style.display  = 'block';
+  document.getElementById('display-name').textContent = playerName;
+  renderQuestion();
+}
+
+// ─── 渲染题目 ──────────────────────────────────────
+function renderQuestion() {
+  multiSelected.clear();
+  const q = QUESTIONS[currentQ];
+  const total = QUESTIONS.length;
+  const isMulti = q.type === 'multi';
+
+  document.getElementById('q-num').textContent = `第 ${currentQ+1} 题 / 共 ${total} 题`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('progress-fill').style.width = (currentQ/total*100)+'%';
+  document.getElementById('progress-text').textContent = `${currentQ}/${total}`;
+  document.getElementById('cur-score').textContent = score;
+
+  const badge = document.getElementById('q-type-badge');
+  if (isMulti) {
+    badge.textContent = `多选题（每项 10 分，共 ${q.answer.length * 10} 分）`;
+    badge.className = 'q-type-badge multi';
+    document.getElementById('multi-hint').style.display = 'block';
+  } else {
+    badge.textContent = '单选题（10 分）';
+    badge.className = 'q-type-badge single';
+    document.getElementById('multi-hint').style.display = 'none';
+  }
+
+  const list = document.getElementById('options-list');
+  list.innerHTML = '';
+  ['A','B','C','D'].forEach((lbl, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn' + (isMulti ? ' multi-opt' : '');
+    btn.dataset.idx = i;
+    btn.innerHTML = `<span class="option-label">${lbl}</span><span>${q.options[i]}</span>`;
+    if (isMulti) btn.onclick = () => toggleMulti(i, btn);
+    else btn.onclick = () => selectSingle(i);
+    list.appendChild(btn);
+  });
+
+  const fb = document.getElementById('feedback-msg');
+  fb.style.display = 'none'; fb.className = 'feedback-msg';
+  document.getElementById('btn-submit').style.display = isMulti ? 'block' : 'none';
+  document.getElementById('btn-next').style.display = 'none';
+
+  const card = document.getElementById('q-card');
+  card.style.animation = 'none'; card.offsetHeight; card.style.animation = '';
+}
+
+// ─── 单选逻辑 ──────────────────────────────────────
+function selectSingle(idx) {
+  const q = QUESTIONS[currentQ];
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach(b => b.disabled = true);
+  const ok = idx === q.answer;
+  if (ok) score += 10;
+  btns[idx].classList.add(ok ? 'correct' : 'wrong');
+  if (!ok) btns[q.answer].classList.add('show-correct');
+
+  showFeedback(ok ? 'correct' : 'wrong',
+    ok ? `✓ 回答正确！${q.explain}` : `✗ 答错了，正确答案是 ${'ABCD'[q.answer]}。${q.explain}`
+  );
+  document.getElementById('cur-score').textContent = score;
+  showNextBtn();
+}
+
+// ─── 多选逻辑 ──────────────────────────────────────
+function toggleMulti(idx, btn) {
+  if (multiSelected.has(idx)) {
+    multiSelected.delete(idx);
+    btn.classList.remove('selected');
+  } else {
+    multiSelected.add(idx);
+    btn.classList.add('selected');
+  }
+}
+
+function submitMulti() {
+  if (multiSelected.size === 0) return;
+  const q = QUESTIONS[currentQ];
+  const correct = new Set(q.answer);
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach(b => b.disabled = true);
+
+  // 计分：每个正确选项10分，多选或少选不得分不扣分
+  let earned = 0;
+  const correctlyChosen = [];
+  const wronglyChosen   = [];
+  const missed          = [];
+
+  q.answer.forEach(i => {
+    if (multiSelected.has(i)) { earned += 10; correctlyChosen.push(i); }
+    else missed.push(i);
+  });
+  multiSelected.forEach(i => {
+    if (!correct.has(i)) wronglyChosen.push(i);
+  });
+
+  score += earned;
+
+  // 标色
+  btns.forEach((btn, i) => {
+    if (correct.has(i) && multiSelected.has(i)) btn.classList.add('correct');
+    else if (!correct.has(i) && multiSelected.has(i)) btn.classList.add('wrong');
+    else if (correct.has(i) && !multiSelected.has(i)) btn.classList.add('show-correct');
+  });
+
+  document.getElementById('btn-submit').style.display = 'none';
+
+  const allRight = correctlyChosen.length === q.answer.length && wronglyChosen.length === 0;
+  const type = allRight ? 'correct' : earned > 0 ? 'partial' : 'wrong';
+  const correctLabels = q.answer.map(i => 'ABCD'[i]).join('、');
+  let msg = '';
+  if (allRight) msg = `✓ 全对！得 ${earned} 分。${q.explain}`;
+  else if (earned > 0) msg = `△ 部分正确，得 ${earned} 分。正确答案是 ${correctLabels}。${q.explain}`;
+  else msg = `✗ 未选中任何正确答案，得 0 分。正确答案是 ${correctLabels}。${q.explain}`;
+
+  showFeedback(type, msg);
+  document.getElementById('cur-score').textContent = score;
+  showNextBtn();
+}
+
+function showFeedback(type, text) {
+  const fb = document.getElementById('feedback-msg');
+  fb.className = 'feedback-msg ' + type;
+  fb.textContent = text;
+  fb.style.display = 'block';
+}
+
+function showNextBtn() {
+  const btn = document.getElementById('btn-next');
+  btn.style.display = 'block';
+  btn.textContent = (currentQ + 1 < QUESTIONS.length) ? '下一题 →' : '查看成绩 ✦';
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ < QUESTIONS.length) renderQuestion();
+  else showResult();
+}
+
+// ─── 结果页 ────────────────────────────────────────
+async function showResult() {
+  document.getElementById('page-quiz').style.display   = 'none';
+  document.getElementById('page-result').style.display = 'block';
+  document.getElementById('result-name').textContent   = playerName;
+  document.getElementById('result-score').textContent  = score;
+  document.getElementById('result-total').textContent  = `/ ${MAX_SCORE} 分`;
+
+  const pct = Math.round(score / MAX_SCORE * 100);
+  document.getElementById('score-ring').style.setProperty('--pct', pct + '%');
+
+  const ratio = score / MAX_SCORE;
+  const msgs = [
+    [1.0,  '满分传奇！你对他们了如指掌！🏆'],
+    [0.85, '超级了解！你是真爱粉！💕'],
+    [0.65, '相当熟悉，感情深厚！🌸'],
+    [0.45, '还不错，继续加油！✨'],
+    [0,    '多来几次，了解更多！😄']
+  ];
+  document.getElementById('result-msg').textContent = msgs.find(([m]) => ratio >= m)[1];
+  document.getElementById('result-sub').textContent = `${score} 分 / 满分 ${MAX_SCORE} 分`;
+
+  await saveScore(playerName, score);
+  if (ratio >= 0.65) launchConfetti();
+  // 启动实时监听，排行榜自动更新
+  startRealtimeLeaderboard();
+}
+
+function renderLeaderboard(lb) {
+  const list = document.getElementById('lb-list');
+  if (!lb || lb.length === 0) {
+    list.innerHTML = '<div class="lb-empty">暂无数据，你是第一个！</div>';
+    return;
+  }
+  list.innerHTML = '';
+  const myIdx = lb.findIndex(e => e.name === playerName);
+  const showCount = Math.max(5, myIdx + 1);
+  lb.slice(0, showCount).forEach((e, i) => {
+    const rc = i===0?'r1':i===1?'r2':i===2?'r3':'rn';
+    const medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':'';
+    const row = document.createElement('div');
+    row.className = 'lb-row';
+    row.innerHTML = `<div class="lb-rank ${rc}">${i+1}</div><div class="lb-name">${e.name}${e.name===playerName?'<span class="lb-me">（你）</span>':''}${medal}</div><div class="lb-score">${e.score}分</div>`;
+    list.appendChild(row);
+  });
+  if (myIdx >= showCount) {
+    const sep = document.createElement('div');
+    sep.style.cssText = 'text-align:center;font-size:12px;color:var(--rose-light);padding:4px 0';
+    sep.textContent = '···';
+    list.appendChild(sep);
+    const e = lb[myIdx];
+    const row = document.createElement('div');
+    row.className = 'lb-row';
+    row.innerHTML = `<div class="lb-rank rn">${myIdx+1}</div><div class="lb-name">${e.name}<span class="lb-me">（你）</span></div><div class="lb-score">${e.score}分</div>`;
+    list.appendChild(row);
+  }
+}
+
+function launchConfetti() {
+  const wrap = document.getElementById('confetti-wrap');
+  const colors = ['#F9C6D0','#C9748A','#FFD700','#EDD5E0','#8BAF7A','#F4A7B9'];
+  for (let i = 0; i < 70; i++) {
+    const c = document.createElement('div');
+    c.className = 'conf';
+    c.style.cssText = `left:${Math.random()*100}%;top:${-10-Math.random()*20}px;background:${colors[Math.floor(Math.random()*6)]};animation-duration:${1.5+Math.random()*2}s;animation-delay:${Math.random()}s;border-radius:${Math.random()>.5?'50%':'2px'};`;
+    wrap.appendChild(c);
+    setTimeout(() => c.remove(), 4000);
+  }
+}
+
+function retryQuiz() {
+  if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+  if (refreshTimer) clearInterval(refreshTimer);
+  document.getElementById('page-result').style.display = 'none';
+  document.getElementById('page-cover').style.display  = 'flex';
+  document.getElementById('input-name').value = playerName;
+}
+</script>
+</body>
+</html>
